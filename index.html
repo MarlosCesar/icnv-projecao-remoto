@@ -844,7 +844,7 @@
             if(!snap.exists()) throw new Error('Dados não encontrados');
             return snap.val();
         }
-        const binId = urlParams.get('id');
+        let binId = urlParams.get('id') || localStorage.getItem('icnv_pwa_id');
         let fullCatalog = [], selections = [], currentFolder = [], pathStack = [], savedSelections = [];
         let editGroupContext = null, selectedFile = null, localServerUrl = null;
         let editContext = null; // NOVO: Controle de edição (v3.5.4)
@@ -867,6 +867,18 @@
 
         async function init() {
             document.getElementById('inputData').valueAsDate = new Date();
+            if (!binId && !window.location.hostname.includes('github.io')) {
+                try {
+                    const r = await fetch('/cloud-id', { cache: 'no-store' });
+                    if (r.ok) {
+                        const j = await r.json();
+                        if (j && j.binId) {
+                            binId = j.binId;
+                            localStorage.setItem('icnv_pwa_id', binId);
+                        }
+                    }
+                } catch (_) {}
+            }
             if (!binId) {
                 document.getElementById('loadingText').innerHTML = 'ID NÃO ENCONTRADO';
                 document.getElementById('manualIdContainer').style.display = 'block';
@@ -1474,7 +1486,8 @@
 
         function openMusicianPortal() {
             const urlParams = new URLSearchParams(window.location.search);
-            const bindIdQ = urlParams.get('id') ? `?id=${urlParams.get('id')}` : '';
+            const activeId = urlParams.get('id') || binId || localStorage.getItem('icnv_pwa_id');
+            const bindIdQ = activeId ? `?id=${encodeURIComponent(activeId)}` : '';
 
             // Se o sistema estiver online via Wi-Fi, abre direto do servidor local (mais rápido)
             if (typeof localServerUrl !== 'undefined' && localServerUrl && isSystemOnline) {

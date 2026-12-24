@@ -289,7 +289,7 @@
                             <i class="fas fa-sync-alt"></i> SINCRONIZAR AGORA (PC)
                         </button>
 
-                        <button onclick="window.open('musico.html', '_blank')" 
+                        <button onclick="window.open((typeof currentState !== 'undefined' && currentState.binId) ? 'musico.html?id=' + encodeURIComponent(currentState.binId) : 'musico.html', '_blank')" 
                             style="width: 100%; padding: 16px; background: #1a1a1f; border: 1px solid #333; border-radius: 12px; color: #ccc; font-weight: 700; font-size: 13px;">
                             <i class="fas fa-external-link-alt"></i> ABRIR PORTAL (NESTE CELULAR)
                         </button>

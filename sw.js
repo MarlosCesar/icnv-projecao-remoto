@@ -1,26 +1,34 @@
 const CACHE_NAME = 'icnv-portal-v3.9.4';
-const ASSETS = [
+const CORE_ASSETS = [
     'index.html',
     'remote_portal.html',
     'remote-portal.html',
+    'musico.html',
     'manifest.json',
     'logo ICNV Projecao.png',
     'icon-192.png',
     'icon-512.png'
 ];
 
+const OPTIONAL_ASSETS = [
+    'assets/icons/app-icon.png',
+    'assets/icons/full-logo.png',
+    'assets/fontawesome/css/all.min.css',
+    'assets/fonts/outfit/index.css',
+    'catalog.json'
+];
+
 self.addEventListener('install', (event) => {
-    // Força o service worker a pular a fila de espera
     self.skipWaiting();
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(ASSETS);
+        caches.open(CACHE_NAME).then(async (cache) => {
+            await Promise.allSettled(CORE_ASSETS.map((asset) => cache.add(asset)));
+            await Promise.allSettled(OPTIONAL_ASSETS.map((asset) => cache.add(asset)));
         })
     );
 });
 
 self.addEventListener('activate', (event) => {
-    // Limpa caches antigos ao ativar a nova versão
     event.waitUntil(
         caches.keys().then((keyList) => {
             return Promise.all(keyList.map((key) => {
@@ -30,16 +38,23 @@ self.addEventListener('activate', (event) => {
             }));
         })
     );
-    // Reinivindica o controle de todos os clientes abertos
     return self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
-    const url = new URL(event.request.url);
-    const isHtml = event.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
+    if (event.request.method !== 'GET') return;
 
-    if (isHtml) {
-        // Network-First para páginas HTML (garante que alterações de UI e versão apareçam imediatamente)
+    const url = new URL(event.request.url);
+    if (url.origin !== self.location.origin) return;
+
+    const isNetworkFirst =
+        event.request.mode === 'navigate' ||
+        url.pathname.endsWith('.html') ||
+        url.pathname.endsWith('/') ||
+        url.pathname.endsWith('/catalog.json') ||
+        url.pathname.endsWith('catalog.json');
+
+    if (isNetworkFirst) {
         event.respondWith(
             fetch(event.request)
                 .then((networkResponse) => {
@@ -54,7 +69,7 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Cache-First para assets estáticos (imagens, ícones, fontes)
+    // Cache-First para assets estáticos e imagens de cifras já abertas
     event.respondWith(
         caches.match(event.request).then((response) => {
             return response || fetch(event.request).then((networkResponse) => {
