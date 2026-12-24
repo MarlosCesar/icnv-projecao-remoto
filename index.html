@@ -788,9 +788,9 @@
             </div>
         </div>
 
-        <!-- Versão no Rodapé (v3.8.0) -->
+        <!-- Versão no Rodapé -->
         <div style="text-align: center; margin-top: 50px; margin-bottom: 20px; font-size: 10px; color: var(--text-muted); opacity: 0.5; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;">
-            ICNV PROJEÇÃO <span style="color: var(--accent);">v3.9.4</span>
+            ICNV PROJEÇÃO <span id="portalFooterVersion" style="color: var(--accent);">v3.9.4</span>
         </div>
     </div>
 
@@ -867,14 +867,18 @@
 
         async function init() {
             document.getElementById('inputData').valueAsDate = new Date();
-            if (!binId && !window.location.hostname.includes('github.io')) {
+            if (!window.location.hostname.includes('github.io')) {
                 try {
                     const r = await fetch('/cloud-id', { cache: 'no-store' });
                     if (r.ok) {
                         const j = await r.json();
-                        if (j && j.binId) {
+                        if (!binId && j && j.binId) {
                             binId = j.binId;
                             localStorage.setItem('icnv_pwa_id', binId);
+                        }
+                        if (j && j.version) {
+                            const fv = document.getElementById('portalFooterVersion');
+                            if (fv) fv.textContent = 'v' + j.version;
                         }
                     }
                 } catch (_) {}
@@ -1487,16 +1491,24 @@
         function openMusicianPortal() {
             const urlParams = new URLSearchParams(window.location.search);
             const activeId = urlParams.get('id') || binId || localStorage.getItem('icnv_pwa_id');
-            const bindIdQ = activeId ? `?id=${encodeURIComponent(activeId)}` : '';
+            const params = new URLSearchParams();
+            if (activeId) params.set('id', activeId);
 
-            // Se o sistema estiver online via Wi-Fi, abre direto do servidor local (mais rápido)
+            // Se estiver abrindo via servidor local a partir de um portal remoto (ex: GitHub Pages),
+            // passa a URL de origem para o botão "Menu" voltar para o portal original.
             if (typeof localServerUrl !== 'undefined' && localServerUrl && isSystemOnline) {
-                window.location.href = localServerUrl + '/musico' + bindIdQ;
+                const portalOrigin = window.location.origin + window.location.pathname;
+                if (window.location.origin !== localServerUrl) {
+                    params.set('portal', portalOrigin);
+                }
+                const query = params.toString() ? `?${params.toString()}` : '';
+                window.location.href = localServerUrl + '/musico' + query;
                 return;
             }
             
-            // Fallback para versão Github Pages
-            window.location.href = `musico.html${bindIdQ}`;
+            // Fallback para versão Github Pages ou mesma origem
+            const fallbackQuery = params.toString() ? `?${params.toString()}` : '';
+            window.location.href = `musico.html${fallbackQuery}`;
         }
         async function sendNewSongToCloud() {
             const n = document.getElementById('newSongName').value.toUpperCase(), l = document.getElementById('newSongLyrics').value.toUpperCase();
@@ -1821,7 +1833,7 @@
 if ('caches' in window) {
     caches.keys().then((keys) => {
         keys.forEach((key) => {
-            if (key !== 'icnv-portal-v3.8.3') {
+            if (key !== 'icnv-portal-v3.9.4') {
                 caches.delete(key);
             }
         });
@@ -1830,14 +1842,14 @@ if ('caches' in window) {
 
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js?v=3.8.3').then((reg) => {
+        navigator.serviceWorker.register('sw.js?v=3.9.4').then((reg) => {
             reg.update();
         }).catch(() => {});
     });
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!sessionStorage.getItem('sw_refreshed_v383')) {
-            sessionStorage.setItem('sw_refreshed_v383', '1');
+        if (!sessionStorage.getItem('sw_refreshed_v394')) {
+            sessionStorage.setItem('sw_refreshed_v394', '1');
             window.location.reload();
         }
     });
